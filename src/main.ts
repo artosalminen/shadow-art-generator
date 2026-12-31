@@ -3,6 +3,7 @@ import * as B from './core/blocks';
 import { to3mf, toStl } from './core/export';
 import { area, bounds, edgeDistance, inside, type Pt, type Region } from './core/geom';
 import { blocksMesh, plateMesh } from './core/mesh';
+import { minPoleHole, POLE_FIT, poleLevels, poleMesh, type PoleSpec } from './core/pole';
 import { fitSilhouette, silhouetteFromSvg } from './core/svg';
 import { Stage } from './scene';
 import bird from './samples/bird.svg?raw';
@@ -11,10 +12,10 @@ import heart from './samples/heart.svg?raw';
 import horse from './samples/horse.svg?raw';
 
 const SAMPLES: Record<string, string> = { Bird: bird, Horse: horse, Cat: cat, Heart: heart };
-const LIGHTS: Record<string, { label: string; lightH: number; holeD: number; bodyH: number; glow: number }> = {
-  tea: { label: 'LED tea candle', lightH: 20, holeD: 39, bodyH: 10, glow: 5 },
-  e14: { label: 'E14 socket, LED bulb', lightH: 60, holeD: 28, bodyH: 30, glow: 12 },
-  led: { label: 'Bare 5 mm LED', lightH: 20, holeD: 5.4, bodyH: 16, glow: 3 },
+const LIGHTS: Record<string, { label: string; lightH: number; holeD: number; bodyH: number; glow: number; pole: boolean }> = {
+  tea: { label: 'LED tea candle', lightH: 20, holeD: 39, bodyH: 10, glow: 5, pole: false },
+  e14: { label: 'E14 socket, LED bulb', lightH: 60, holeD: 28, bodyH: 30, glow: 12, pole: false },
+  led: { label: '5 mm LED on a printed pole', lightH: 19, holeD: 9.4, bodyH: 15, glow: 3, pole: true },
 };
 const BEDS: Record<string, { label: string; w: number; h: number }> = {
   mini: { label: 'A1 mini (180 × 180)', w: 180, h: 180 },
@@ -27,6 +28,7 @@ interface Design {
   size: number; rotation: number;
   plateW: number; plateH: number; plateT: number; bed: string;
   preset: string; lightH: number; holeD: number; bodyH: number; glow: number; light: Pt | null;
+  pole: boolean; ledD: number; ledRise: number; legD: number; legPitch: number; slotW: number; slotT: number; connectorL: number;
   blockSize: number; spread: number; gap: number; layer: number; seed: number;
   baseColor: string; blockColor: string;
 }
@@ -34,6 +36,7 @@ const DEFAULTS: Design = {
   name: 'Horse', svg: horse, size: 90, rotation: 0,
   plateW: 200, plateH: 200, plateT: 3, bed: 'std',
   preset: 'tea', lightH: 20, holeD: 39, bodyH: 10, glow: 5, light: null,
+  pole: false, ledD: 5.4, ledRise: 4, legD: 1, legPitch: 2.54, slotW: 5.5, slotT: 2.9, connectorL: 14,
   blockSize: 14, spread: 55, gap: 0.8, layer: 0.2, seed: 1,
   baseColor: '#f4efe6', blockColor: '#c98f52',
 };
@@ -64,8 +67,11 @@ const plateRegion = (): Region => {
   return [[{ x: -x, y: -y }, { x, y: -y }, { x, y }, { x: -x, y }]];
 };
 const light = (): B.Light => ({
-  pos: design.light ?? auto, height: design.lightH, bodyD: Math.max(1, design.holeD - 1), bodyH: design.bodyH, glow: design.glow,
+  pos: design.light ?? auto, height: design.lightH, glow: design.glow,
+  bodyD: Math.max(1, design.holeD - (design.pole ? POLE_FIT : 1)), bodyH: design.pole ? poleTop() : design.bodyH,
 });
+const poleTop = () => Math.max(0, design.lightH - design.ledRise);
+const poleSpec = (): PoleSpec => ({ ...design, plateT: plateT(), top: poleTop() });
 const options = (): B.BuildOptions => ({
   layer: design.layer, minH: Math.max(1.2, design.layer * 4), holeD: design.holeD,
   blockSize: design.blockSize, spread: design.spread / 100, gap: design.gap, seed: design.seed,
@@ -196,6 +202,15 @@ const CONTROLS: Record<string, Ctl[]> = {
     { key: 'bodyH', label: 'Body sticks up', unit: 'mm', min: 0, max: 100, step: 0.5, does: 'layout' },
     { key: 'glow', label: 'Glow width', unit: 'mm', min: 0.5, max: 40, step: 0.5, does: 'view' },
   ],
+  pole: [
+    { key: 'ledD', label: 'LED hole', unit: 'mm', min: 3, max: 12, step: 0.1, does: 'view' },
+    { key: 'ledRise', label: 'Glow above pole top', unit: 'mm', min: 1, max: 12, step: 0.5, does: 'layout' },
+    { key: 'legD', label: 'Leg holes', unit: 'mm', min: 0.6, max: 2, step: 0.1, does: 'view' },
+    { key: 'legPitch', label: 'Leg spacing', unit: 'mm', min: 1.5, max: 5, step: 0.01, does: 'view' },
+    { key: 'slotW', label: 'Connector pair width', unit: 'mm', min: 4, max: 12, step: 0.1, does: 'view' },
+    { key: 'slotT', label: 'Connector pair depth', unit: 'mm', min: 2, max: 8, step: 0.1, does: 'view' },
+    { key: 'connectorL', label: 'Connector length', unit: 'mm', min: 5, max: 30, step: 0.5, does: 'view' },
+  ],
   blocks: [
     { key: 'blockSize', label: 'Block size', unit: 'mm', min: 5, max: 50, step: 1, does: 'layout' },
     { key: 'spread', label: 'Closeness to outline', unit: '%', min: 0, max: 100, step: 5, does: 'layout' },
@@ -219,7 +234,7 @@ function setValue(c: Ctl, value: number, done: boolean) {
     blocks = base.blocks.map((b) => B.rescale(f, b, base.H));
     if (done) heightBase = null;
   } else design[c.key] = value;
-  if (['lightH', 'holeD', 'bodyH', 'glow'].includes(c.key)) design.preset = 'custom';
+  if (!design.pole && ['lightH', 'holeD', 'bodyH', 'glow'].includes(c.key)) design.preset = 'custom';
   if (!done) return c.does === 'layout' ? refreshers.forEach((r) => r()) : sync();
   if (c.key === 'plateW' || c.key === 'plateH') {
     const old = Math.min(saved.design.plateW, saved.design.plateH), now = Math.min(design.plateW, design.plateH);
@@ -240,6 +255,7 @@ function buildControls() {
     range.oninput = () => setValue(c, +range.value, false);
     range.onchange = () => setValue(c, +range.value, true);
     num.onchange = () => setValue(c, num.value === '' ? NaN : +num.value, true);
+    if (c.key === 'bodyH') refreshers.push(() => (el.hidden = design.pole));
     refreshers.push(() => { num.value = String(+design[c.key].toFixed(2)); range.value = String(design[c.key]); });
     $(`g-${group}`).append(el);
   }
@@ -302,6 +318,7 @@ function sync() {
   $('fileName').textContent = Object.values(SAMPLES).includes(design.svg) ? 'Choose an SVG or drop it here' : `${design.name}.svg – choose another`;
   ($('undo') as HTMLButtonElement).disabled = !past.length;
   ($('redo') as HTMLButtonElement).disabled = !future.length;
+  $('poleBox').hidden = $('dlPole').hidden = !design.pole;
   $('power').setAttribute('aria-pressed', String(lit));
   $('power').textContent = lit ? 'Light on' : 'Light off';
 
@@ -335,6 +352,13 @@ function report() {
   const p = l.pos, r = design.holeD / 2;
   if (design.plateW > bed.w || design.plateH > bed.h) say.push(`The plate is larger than the ${bed.label} bed.`);
   if (Math.abs(p.x) + r + 2 > design.plateW / 2 || Math.abs(p.y) + r + 2 > design.plateH / 2) say.push('The light hole runs off the edge of the plate.');
+  if (design.pole) {
+    const need = minPoleHole(design), q = poleLevels(poleSpec());
+    if (r * 2 < need - 1e-6) say.push(`The connectors and LED don’t fit in a pole this thin. Make the plate hole at least ${mm(Math.ceil(need * 10) / 10)}.`);
+    if (design.legPitch < design.legD + 0.6 || design.legPitch + design.legD > Math.min(design.ledD, design.slotW)) say.push('The LED leg holes don’t fit: check their size and spacing.');
+    $('poleInfo').textContent = `Pole: ${mm(r * 2 - POLE_FIT)} thick, ${mm(q.height)} long. Its flange sticks out ${mm(q.flange)} behind the plate, plus room for the wires.`;
+  }
+  $<HTMLButtonElement>('dlPole').disabled = design.pole && !poleFits();
   if (!inside(sil, p)) say.push('The light is outside the picture, so its hole and glow won’t be hidden by it.');
   else if (edgeDistance(sil, p) < r) say.push('The light hole is wider than the picture there and cuts into its outline.');
   if (l.bodyH >= l.height) say.push('The light’s body is taller than its glow, so no light would reach the plate. Check the two heights.');
@@ -348,10 +372,10 @@ function report() {
     towerFits ? '' : ' With an AMS, turn off the prime tower: this plate leaves no room for it, and there is only one colour change.'}`;
 }
 
-function download(data: Uint8Array, ext: string) {
+function download(data: Uint8Array, ext: string, prefix = 'shadow-art') {
   const url = URL.createObjectURL(new Blob([data as BlobPart], { type: ext === '3mf' ? 'model/3mf' : 'model/stl' }));
   const slug = design.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'design';
-  Object.assign(document.createElement('a'), { href: url, download: `shadow-art-${slug}.${ext}` }).click();
+  Object.assign(document.createElement('a'), { href: url, download: `${prefix}-${slug}.${ext}` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 const parts = () => {
@@ -361,6 +385,9 @@ const parts = () => {
     { name: 'Blocks', mesh: blocksMesh(blocks, t), color: design.blockColor, filament: 2 },
   ].filter((p) => p.mesh.t.length);
 };
+
+const poleFits = () => design.holeD >= minPoleHole(design) - 1e-6
+  && design.legPitch >= design.legD + 0.6 && design.legPitch + design.legD <= Math.min(design.ledD, design.slotW);
 
 // ---------------------------------------------------------------- wiring
 
@@ -423,6 +450,10 @@ addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.ad
 addEventListener('dragleave', () => $('drop').classList.remove('over'));
 addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over'); void loadFile(e.dataTransfer?.files[0]); });
 $('dl3mf').onclick = () => { const b = BEDS[design.bed]; download(to3mf(`Shadow art ${design.name}`, parts(), [b.w / 2, b.h / 2]), '3mf'); };
+$('dlPole').onclick = () => {
+  const b = BEDS[design.bed];
+  download(to3mf('LED pole', [{ name: 'LED pole', mesh: poleMesh(poleSpec()), color: design.baseColor, filament: 1 }], [b.w / 2, b.h / 2]), '3mf', 'led-pole');
+};
 $('dlStl').onclick = () => download(toStl(parts().map((p) => p.mesh)), 'stl');
 
 addEventListener('keydown', (e) => {
@@ -444,7 +475,9 @@ function start() {
   try {
     const s = JSON.parse(localStorage.getItem('shadow-art') ?? 'null') as Snap | null;
     if (s?.design?.svg && Array.isArray(s.blocks)) {
+      const oldLed = s.design.preset === 'led' && s.design.pole === undefined; // saved before the pole existed
       restore({ ...s, design: { ...DEFAULTS, ...s.design } });
+      if (oldLed) { const { label: _, ...values } = LIGHTS.led; Object.assign(design, values); relayout(); }
       if (area(sil) > 0) return;
     }
   } catch { /* unreadable: start fresh */ }

@@ -6,6 +6,7 @@ import * as B from '../src/core/blocks';
 import { area, bounds, circle, inside, intersect, roomiest, type Region } from '../src/core/geom';
 import { to3mf, toStl } from '../src/core/export';
 import { blocksMesh, plateMesh, type Mesh } from '../src/core/mesh';
+import { minPoleHole, poleLevels, poleMesh, type PoleSpec } from '../src/core/pole';
 import { fitSilhouette, silhouetteFromSvg } from '../src/core/svg';
 
 const opt: B.BuildOptions = { layer: 0.2, minH: 1.2, holeD: 39, blockSize: 14, spread: 0.55, gap: 0.8, seed: 7 };
@@ -112,4 +113,18 @@ it('writes a two-part 3MF and an STL', () => {
     expect(new DOMParser().parseFromString(strFromU8(z[f]), 'text/xml').querySelector('parsererror')).toBeNull();
   expect(strFromU8(z['Metadata/model_settings.config'])).toContain('key="extruder" value="2"');
   expect(toStl([m]).length).toBe(84 + (m.t.length / 3) * 50);
+});
+
+describe('LED pole', () => {
+  const spec: PoleSpec = { plateT: 3, top: 15, holeD: 9.4, ledD: 5.4, legD: 1, legPitch: 2.54, slotW: 5.5, slotT: 2.9, connectorL: 14 };
+  it.each([spec, { ...spec, top: 5 }, { ...spec, top: 60, holeD: 14, ledD: 8 }])('is one watertight solid that holds the connectors', (p) => {
+    const m = poleMesh(p), z = poleLevels(p), r = (p.holeD - 0.4) / 2;
+    expect(openEdges(m)).toBe(0);
+    expect(z.slotEnd).toBeGreaterThanOrEqual(p.connectorL);
+    expect(z.height - z.flange - p.plateT).toBeCloseTo(p.top, 6);
+    const c = (d: number) => (Math.PI * d * d) / 4;
+    const want = c(2 * r + 6) * z.flange + c(2 * r) * (z.height - z.flange) - p.slotW * p.slotT * z.slotEnd - 2 * c(p.legD) * 2 - c(p.ledD);
+    expect(Math.abs(volume(m) / want - 1)).toBeLessThan(0.01);
+  });
+  it('asks for a hole wide enough for the connectors', () => expect(minPoleHole(spec)).toBeLessThanOrEqual(9.4));
 });

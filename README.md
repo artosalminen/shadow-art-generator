@@ -20,6 +20,11 @@ is never uploaded.
 5. Download the 3MF and open it in Bambu Studio. No supports. Without an AMS, add one filament
    change at the layer the tool gives.
 
+**LED on a pole:** choose *5 mm LED on a printed pole* to also get a holder as a separate file. The
+LED sits in a hole at the top, its legs go through two small holes into Dupont connectors inside the
+pole, and the wires leave at the back. The pole goes through the plate from behind and stops at its
+flange. Use a wide-angle or diffused LED.
+
 The light goes in from behind and needs something to hold it, such as the back of a box frame.
 **Use LED lights only.** A real flame or a hot bulb will melt the print.
 

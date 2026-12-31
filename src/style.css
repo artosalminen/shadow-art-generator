@@ -17,6 +17,7 @@ aside { overflow-y: auto; background: var(--panel); border-left: 1px solid var(-
 aside header p { margin: 4px 0 0; color: var(--muted); }
 h1 { font-size: 1.3rem; line-height: 1.2; margin: 0; }
 h2 { font-size: 1rem; margin: 0 0 10px; }
+h3 { font-size: 0.95rem; margin: 16px 0 10px; }
 aside section { padding: 18px 0; border-bottom: 1px solid var(--line); }
 aside footer { padding-top: 16px; }
 .hint, aside footer { color: var(--muted); font-size: 0.85rem; }

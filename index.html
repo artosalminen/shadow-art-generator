@@ -59,6 +59,12 @@
     <section>
       <h2>Light</h2>
       <div id="g-light"></div>
+      <div id="poleBox" hidden>
+        <h3>LED pole</h3>
+        <div id="g-pole"></div>
+        <p class="hint" id="poleInfo"></p>
+        <p class="hint">Print it standing on its flange, no supports. Push it through the plate from behind. Use a wide-angle or diffused LED: a clear one shines straight up and barely lights the plate.</p>
+      </div>
       <p class="hint">Measure your own light: they vary. Drag it in the preview to move the hole.</p>
       <button id="centre" type="button">Move light to the roomiest spot</button>
     </section>
@@ -81,6 +87,7 @@
       <dl id="stats"></dl>
       <ul id="messages" aria-live="polite"></ul>
       <button id="dl3mf" type="button" class="primary">Download 3MF for Bambu Studio</button>
+      <button id="dlPole" type="button" hidden>Download LED pole (3MF)</button>
       <button id="dlStl" type="button">Download STL</button>
       <p class="hint" id="swap"></p>
     </section>
