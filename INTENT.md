@@ -23,6 +23,7 @@ Someone with a (Bambu Lab) 3D printer and an SVG, who doesn't want to work out t
 5. Move, rotate, resize, add and delete blocks, and watch the shadow follow.
 6. Pick the colours of the base and the blocks.
 7. Download a 3MF for Bambu Studio (STL as a fallback).
+8. Share a design as a link.
 
 ## Decisions
 
@@ -37,6 +38,7 @@ Someone with a (Bambu Lab) 3D printer and an SVG, who doesn't want to work out t
 | Supports | Never needed: every block is a vertical, flat-topped prism standing on the plate |
 | Colours | One 3MF, two parts, two filaments. Without an AMS, one filament change at the top of the plate gives the same result, and the tool states the height |
 | Frame | None. The user frames the plate |
+| Share link | The whole design, blocks included, compressed into the URL fragment (`#s=`). No server. A built-in picture goes by its name; an own SVG goes in the link |
 | Hosting | Static site on GitHub Pages at <https://slmnn.fi/shadow-art-generator/>. No server; the SVG never leaves the browser |
 
 ## The geometry it rests on

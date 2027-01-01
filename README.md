@@ -19,6 +19,10 @@ is never uploaded.
    the whole light, body included.
 5. Download the 3MF and open it in Bambu Studio. No supports. Without an AMS, add one filament
    change at the layer the tool gives.
+6. **Copy share link** puts the whole design in the link, after `#s=`. It is compressed. The part
+   after `#` is never sent to the server. Opening a link shows that design. It does not replace
+   the design saved in your browser until you change something. A link is about 6k characters, so
+   some chat apps may cut it.
 
 **LED on a pole:** choose *5 mm LED on a printed pole* to also get a holder as a separate file. The
 LED sits in a hole at the top, its legs go through two small holes into Dupont connectors inside the

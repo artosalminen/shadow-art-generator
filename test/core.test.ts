@@ -128,3 +128,23 @@ describe('LED pole', () => {
   });
   it('asks for a hole wide enough for the connectors', () => expect(minPoleHole(spec)).toBeLessThanOrEqual(9.4));
 });
+
+describe('share links', () => {
+  it('round-trips blocks through the link fragment', async () => {
+    const { encode, decode, minifySvg, packBlocks, unpackBlocks } = await import('../src/core/share');
+    const f = B.makeField(sample('bird'), lightAt({ x: 0, y: 0 }), opt);
+    const blocks = B.generate(f);
+    const link = await encode({ size: 90.12345, blocks: packBlocks(blocks) });
+    expect(link).toMatch(/^[\w-]+$/);
+    const back = await decode(link) as { size: number; blocks: Parameters<typeof unpackBlocks>[0] };
+    expect(back.size).toBe(90.123);
+    const bs = unpackBlocks(back.blocks);
+    expect(bs.length).toBe(blocks.length);
+    expect(bs[3].rigid).toBe(blocks[3].rigid);
+    expect(bs[3].footprint[0][2].x).toBeCloseTo(blocks[3].footprint[0][2].x, 2);
+    expect(bs[3].chunk.length).toBe(blocks[3].chunk.length);
+    expect(openEdges(blocksMesh(bs, 3))).toBe(0);
+    await expect(decode('garbage')).rejects.toThrow();
+    expect(minifySvg('<?xml version="1.0"?>\n<!-- x -->\n<svg>\n  <title>t</title>\n  <path d="M0 0"/>\n</svg>')).toBe('<svg><path d="M0 0"/></svg>');
+  });
+});

@@ -4,6 +4,7 @@ import { to3mf, toStl } from './core/export';
 import { area, bounds, edgeDistance, inside, type Pt, type Region } from './core/geom';
 import { blocksMesh, plateMesh } from './core/mesh';
 import { minPoleHole, legsFit, POLE_FIT, poleLevels, poleMesh, type PoleSpec } from './core/pole';
+import { canShareLinks, decode, encode, minifySvg, packBlocks, unpackBlocks } from './core/share';
 import { fitSilhouette, silhouetteFromSvg } from './core/svg';
 import { Stage } from './scene';
 import bird from './samples/bird.svg?raw';
@@ -61,6 +62,7 @@ let dragLight: Pt | null = null;
 type Snap = { design: Design; blocks: B.Block[]; edited: boolean };
 let past: Snap[] = [], future: Snap[] = [];
 let saved: Snap; // state after the last committed step
+let fromLink = false; // opened from a share link: not stored on this device until changed
 
 const plateRegion = (): Region => {
   const x = design.plateW / 2, y = design.plateH / 2;
@@ -87,6 +89,7 @@ function prepare() {
 }
 
 function commit() {
+  fromLink = false;
   past.push(saved);
   if (past.length > 100) past.shift();
   future = [];
@@ -94,6 +97,7 @@ function commit() {
 }
 function remember() {
   saved = { design: { ...design }, blocks, edited };
+  if (fromLink) return;
   try { localStorage.setItem('shadow-art', JSON.stringify(saved)); } catch { /* storage full or blocked */ }
 }
 function restore(s: Snap) {
@@ -456,6 +460,33 @@ $('dlPole').onclick = () => {
 };
 $('dlStl').onclick = () => download(toStl(parts().map((p) => p.mesh)), 'stl');
 
+// ---------------------------------------------------------------- share links
+
+/** What a link holds. A built-in picture goes by its name. */
+interface Shared { design: Design; sample?: string; blocks: ReturnType<typeof packBlocks>; edited: boolean }
+function shareState(): Shared {
+  const sample = Object.keys(SAMPLES).find((k) => SAMPLES[k] === design.svg);
+  return { design: { ...design, svg: sample ? '' : minifySvg(design.svg) }, sample, blocks: packBlocks(blocks), edited };
+}
+function fromShared(s: Shared | null): Snap | null {
+  if (!s?.design || !Array.isArray(s.blocks)) return null;
+  try {
+    return { design: { ...s.design, svg: (s.sample && SAMPLES[s.sample]) || s.design.svg }, blocks: unpackBlocks(s.blocks), edited: !!s.edited };
+  } catch { return null; }
+}
+if (!canShareLinks) Object.assign($<HTMLButtonElement>('share'), { disabled: true, title: 'Share links need a newer browser' });
+$('share').onclick = async () => {
+  const url = `${location.origin}${location.pathname}#s=${await encode(shareState())}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast(url.length > 8000
+      ? `Link copied. It is ${Math.round(url.length / 1000)}k characters long because of the SVG, so some chat apps may cut it.`
+      : 'Link copied. Anyone who opens it sees this design.');
+  } catch { prompt('Copy this link:', url); }
+};
+// Pasting another link into the same tab changes only the fragment.
+addEventListener('hashchange', () => { if (location.hash.startsWith('#s=')) location.reload(); });
+
 addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement;
   if (el.matches('input:not([type=checkbox]), select')) return;
@@ -471,21 +502,39 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') { selected = null; sync(); }
 });
 
-function start() {
+/** Show a saved or shared state. False if it doesn't make a usable design. */
+function open(s: Snap | null): boolean {
+  if (typeof s?.design?.svg !== 'string' || !Array.isArray(s.blocks)) return false;
+  try {
+    restore({ ...s, design: { ...DEFAULTS, ...s.design } });
+    return area(sil) > 0;
+  } catch { return false; }
+}
+
+async function start() {
+  // 1. A share link wins, but is stored on this device only once it is changed.
+  if (location.hash.startsWith('#s=')) {
+    const s = canShareLinks ? fromShared(await decode(location.hash.slice(3)).catch(() => null) as Shared | null) : null;
+    history.replaceState(null, '', location.pathname + location.search);
+    fromLink = true;
+    if (open(s)) return toast('Opened a shared design. It is saved on this device when you change something.');
+    fromLink = false;
+    toast('That share link could not be opened. Showing your last design.');
+  }
+  // 2. Otherwise the last design on this device.
   try {
     const s = JSON.parse(localStorage.getItem('shadow-art') ?? 'null') as Snap | null;
-    if (s?.design?.svg && Array.isArray(s.blocks)) {
-      const oldLed = s.design.preset === 'led' && s.design.pole === undefined; // saved before the pole existed
-      restore({ ...s, design: { ...DEFAULTS, ...s.design } });
+    const oldLed = s?.design?.preset === 'led' && s.design.pole === undefined; // saved before the pole existed
+    if (open(s)) {
       if (oldLed) { const { label: _, ...values } = LIGHTS.led; Object.assign(design, values); relayout(); }
-      if (area(sil) > 0) return;
+      return;
     }
   } catch { /* unreadable: start fresh */ }
+  // 3. Otherwise the example.
   design = { ...DEFAULTS };
   raw = silhouetteFromSvg(design.svg);
   prepare();
   blocks = B.generate(field(), targets);
   remember(); sync();
 }
-start();
-look('top');
+void start().then(() => look('top'));
