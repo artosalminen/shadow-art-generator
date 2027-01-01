@@ -32,7 +32,7 @@ Someone with a (Bambu Lab) 3D printer and an SVG, who doesn't want to work out t
 | Block look | Irregular "scrap" chunks, but the edge that draws the outline is carved to match it |
 | Moving a block | Refits by default: height and shape change so the shadow still meets the outline. Refit can be switched off to move the block as a rigid piece and see the shadow distort |
 | Size | One plate, any size the user chooses. Warn when it doesn't fit the selected printer bed; never split |
-| Light | LED tea candle first. E14 socket and bare LED are presets. Everything is adjustable |
+| Light | 5 mm LED on a printed pole is the default. LED tea candle and E14 socket are presets. Everything is adjustable. The tool explains how to make a clear LED shine to the sides |
 | Hole | A plain through hole. The light is standard hardware; only the LED pole is printed |
 | LED pole | A bare LED gets a printed pole as a separate download: LED hole on top (5.4 mm), two leg holes (modelled 0.4 mm wider than set, because 1 mm holes printed too tight), Dupont connectors inside. Default glow is 19 mm above the plate; all measures adjustable |
 | Supports | Never needed: every block is a vertical, flat-topped prism standing on the plate |

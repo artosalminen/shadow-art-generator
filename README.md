@@ -24,10 +24,25 @@ is never uploaded.
    the design saved in your browser until you change something. A link is about 6k characters, so
    some chat apps may cut it.
 
-**LED on a pole:** choose *5 mm LED on a printed pole* to also get a holder as a separate file. The
+**LED on a pole:** this is the default light. You also get a holder as a separate file. The
 LED sits in a hole at the top, its legs go through two small holes into Dupont connectors inside the
 pole, and the wires leave at the back. The pole goes through the plate from behind and stops at its
 flange. Use a wide-angle or diffused LED.
+
+**Make a clear LED shine to the sides.** The shadow needs light that goes sideways and down onto the
+plate. A clear 5 mm LED sends most of its light straight up. To change that:
+
+1. File the top flat. Remove the round tip, 1 to 2 mm. Don't go deeper: the chip and its thin wire
+   sit lower down.
+2. Sand the whole lens with 400 to 600 grit paper. Rough plastic spreads the light in all directions.
+3. Cover the flat top with a small disc of aluminium tape, or three or four coats of silver nail
+   polish, or white paint. Light that hits it goes back down and out through the sides.
+4. Test it in a dark room, standing on white paper. You want an even, bright ring around it and little
+   light above.
+
+Sand wet or outside, and don't breathe the dust. Measure the glow height again afterwards: the
+brightest part moves down a little. Set *Glow width* to the width of the part that glows. A wider glow
+gives softer shadows.
 
 The light goes in from behind and needs something to hold it, such as the back of a box frame.
 **Use LED lights only.** A real flame or a hot bulb will melt the print.
@@ -60,4 +75,5 @@ npm run build   # static site in dist/
 Pushing to `main` tests, builds and publishes the site. `src/core` holds the geometry and export
 code, `src/scene.ts` the 3D preview and `src/main.ts` the interface.
 
-MIT licensed.
+MIT licensed, except `src/samples/butterfly.svg`, `raven.svg` and `swallow.svg`: they are traced from
+[Vecteezy.com](https://www.vecteezy.com/) images under the Vecteezy Free License, which requires this credit.

@@ -8,15 +8,18 @@ import { canShareLinks, decode, encode, minifySvg, packBlocks, unpackBlocks } fr
 import { fitSilhouette, silhouetteFromSvg } from './core/svg';
 import { Stage } from './scene';
 import bird from './samples/bird.svg?raw';
+import butterfly from './samples/butterfly.svg?raw';
 import cat from './samples/cat.svg?raw';
 import heart from './samples/heart.svg?raw';
 import horse from './samples/horse.svg?raw';
+import raven from './samples/raven.svg?raw';
+import swallow from './samples/swallow.svg?raw';
 
-const SAMPLES: Record<string, string> = { Bird: bird, Horse: horse, Cat: cat, Heart: heart };
+const SAMPLES: Record<string, string> = { Bird: bird, Raven: raven, Swallow: swallow, Butterfly: butterfly, Horse: horse, Cat: cat, Heart: heart };
 const LIGHTS: Record<string, { label: string; lightH: number; holeD: number; bodyH: number; glow: number; pole: boolean }> = {
+  led: { label: '5 mm LED on a printed pole', lightH: 19, holeD: 9.4, bodyH: 15, glow: 3, pole: true },
   tea: { label: 'LED tea candle', lightH: 20, holeD: 39, bodyH: 10, glow: 5, pole: false },
   e14: { label: 'E14 socket, LED bulb', lightH: 60, holeD: 28, bodyH: 30, glow: 12, pole: false },
-  led: { label: '5 mm LED on a printed pole', lightH: 19, holeD: 9.4, bodyH: 15, glow: 3, pole: true },
 };
 const BEDS: Record<string, { label: string; w: number; h: number }> = {
   mini: { label: 'A1 mini (180 × 180)', w: 180, h: 180 },
@@ -36,8 +39,8 @@ interface Design {
 const DEFAULTS: Design = {
   name: 'Horse', svg: horse, size: 90, rotation: 0,
   plateW: 200, plateH: 200, plateT: 3, bed: 'std',
-  preset: 'tea', lightH: 20, holeD: 39, bodyH: 10, glow: 5, light: null,
-  pole: false, ledD: 5.4, ledRise: 4, legD: 1, legPitch: 2.54, slotW: 5.5, slotT: 2.9, connectorL: 14,
+  preset: 'led', lightH: 19, holeD: 9.4, bodyH: 15, glow: 3, light: null,
+  pole: true, ledD: 5.4, ledRise: 4, legD: 1, legPitch: 2.54, slotW: 5.5, slotT: 2.9, connectorL: 14,
   blockSize: 14, spread: 55, gap: 0.8, layer: 0.2, seed: 1,
   baseColor: '#f4efe6', blockColor: '#c98f52',
 };

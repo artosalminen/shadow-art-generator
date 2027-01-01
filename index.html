@@ -64,6 +64,17 @@
         <div id="g-pole"></div>
         <p class="hint" id="poleInfo"></p>
         <p class="hint">Print it standing on its flange, no supports. Push it through the plate from behind. Use a wide-angle or diffused LED: a clear one shines straight up and barely lights the plate.</p>
+        <details class="hint">
+          <summary>Make a clear LED shine to the sides</summary>
+          <p>The shadow needs light that goes sideways and down onto the plate. A clear 5 mm LED sends most of its light straight up. You can change that:</p>
+          <ol>
+            <li><strong>File the top flat.</strong> Remove the round tip, 1 to 2 mm. Don’t go deeper: the chip and its thin wire sit lower down.</li>
+            <li><strong>Frost the sides.</strong> Sand the whole lens with 400 to 600 grit paper. Rough plastic spreads the light in all directions.</li>
+            <li><strong>Cover the top.</strong> Put a small disc of aluminium tape on the flat top, or give it three or four coats of silver nail polish, or white paint. Light that hits it goes back down and out through the sides.</li>
+            <li><strong>Test it</strong> in a dark room, standing on white paper. You want an even, bright ring around it and little light above.</li>
+          </ol>
+          <p>Sand wet or outside, and don’t breathe the dust. Measure the glow height again afterwards: the brightest part moves down a little. Set <em>Glow width</em> to the width of the part that glows. A wider glow gives softer shadows.</p>
+        </details>
       </div>
       <p class="hint">Measure your own light: they vary. Drag it in the preview to move the hole.</p>
       <button id="centre" type="button">Move light to the roomiest spot</button>
@@ -92,7 +103,7 @@
       <button id="share" type="button">Copy share link</button>
       <p class="hint" id="swap"></p>
     </section>
-    <footer>Everything runs in your browser; your SVG is never uploaded. Use an LED light only: a real flame or a hot bulb will melt the print. <a href="https://github.com/artosalminen/shadow-art-generator">Source on GitHub</a></footer>
+    <footer>Everything runs in your browser; your SVG is never uploaded. Use an LED light only: a real flame or a hot bulb will melt the print. <a href="https://github.com/artosalminen/shadow-art-generator">Source on GitHub</a>. Butterfly, raven and swallow silhouettes from <a href="https://www.vecteezy.com/">Vecteezy.com</a>.</footer>
   </aside>
 </main>
 <script type="module" src="/src/main.ts"></script>
