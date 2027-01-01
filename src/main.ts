@@ -3,7 +3,7 @@ import * as B from './core/blocks';
 import { to3mf, toStl } from './core/export';
 import { area, bounds, edgeDistance, inside, type Pt, type Region } from './core/geom';
 import { blocksMesh, plateMesh } from './core/mesh';
-import { minPoleHole, POLE_FIT, poleLevels, poleMesh, type PoleSpec } from './core/pole';
+import { minPoleHole, legsFit, POLE_FIT, poleLevels, poleMesh, type PoleSpec } from './core/pole';
 import { fitSilhouette, silhouetteFromSvg } from './core/svg';
 import { Stage } from './scene';
 import bird from './samples/bird.svg?raw';
@@ -355,7 +355,7 @@ function report() {
   if (design.pole) {
     const need = minPoleHole(design), q = poleLevels(poleSpec());
     if (r * 2 < need - 1e-6) say.push(`The connectors and LED don’t fit in a pole this thin. Make the plate hole at least ${mm(Math.ceil(need * 10) / 10)}.`);
-    if (design.legPitch < design.legD + 0.6 || design.legPitch + design.legD > Math.min(design.ledD, design.slotW)) say.push('The LED leg holes don’t fit: check their size and spacing.');
+    if (!legsFit(design)) say.push('The LED leg holes don’t fit: check their size and spacing.');
     $('poleInfo').textContent = `Pole: ${mm(r * 2 - POLE_FIT)} thick, ${mm(q.height)} long. Its flange sticks out ${mm(q.flange)} behind the plate, plus room for the wires.`;
   }
   $<HTMLButtonElement>('dlPole').disabled = design.pole && !poleFits();
@@ -387,7 +387,7 @@ const parts = () => {
 };
 
 const poleFits = () => design.holeD >= minPoleHole(design) - 1e-6
-  && design.legPitch >= design.legD + 0.6 && design.legPitch + design.legD <= Math.min(design.ledD, design.slotW);
+  && legsFit(design);
 
 // ---------------------------------------------------------------- wiring
 

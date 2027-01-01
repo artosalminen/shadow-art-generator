@@ -6,7 +6,7 @@ import * as B from '../src/core/blocks';
 import { area, bounds, circle, inside, intersect, roomiest, type Region } from '../src/core/geom';
 import { to3mf, toStl } from '../src/core/export';
 import { blocksMesh, plateMesh, type Mesh } from '../src/core/mesh';
-import { minPoleHole, poleLevels, poleMesh, type PoleSpec } from '../src/core/pole';
+import { minPoleHole, poleLevels, poleMesh, LEG_EXTRA, type PoleSpec } from '../src/core/pole';
 import { fitSilhouette, silhouetteFromSvg } from '../src/core/svg';
 
 const opt: B.BuildOptions = { layer: 0.2, minH: 1.2, holeD: 39, blockSize: 14, spread: 0.55, gap: 0.8, seed: 7 };
@@ -123,7 +123,7 @@ describe('LED pole', () => {
     expect(z.slotEnd).toBeGreaterThanOrEqual(p.connectorL);
     expect(z.height - z.flange - p.plateT).toBeCloseTo(p.top, 6);
     const c = (d: number) => (Math.PI * d * d) / 4;
-    const want = c(2 * r + 6) * z.flange + c(2 * r) * (z.height - z.flange) - p.slotW * p.slotT * z.slotEnd - 2 * c(p.legD) * 2 - c(p.ledD);
+    const want = c(2 * r + 6) * z.flange + c(2 * r) * (z.height - z.flange) - p.slotW * p.slotT * z.slotEnd - 2 * c(p.legD + LEG_EXTRA) * 2 - c(p.ledD);
     expect(Math.abs(volume(m) / want - 1)).toBeLessThan(0.01);
   });
   it('asks for a hole wide enough for the connectors', () => expect(minPoleHole(spec)).toBeLessThanOrEqual(9.4));

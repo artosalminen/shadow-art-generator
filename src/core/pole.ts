@@ -15,11 +15,16 @@ export interface PoleSpec {
 }
 export const POLE_FIT = 0.4;       // pole is this much thinner than the hole
 export const POLE_WALL = 1;
+export const LEG_EXTRA = 0.4;      // holes this small print undersized, so they are modelled wider
 const LED_DEPTH = 1, LEG_FLOOR = 2, FLANGE = 2, FLANGE_LIP = 3, SIDES = 96;
 
 /** Smallest plate hole whose pole still has proper walls. */
 export const minPoleHole = (p: Pick<PoleSpec, 'ledD' | 'slotW' | 'slotT'>) =>
   Math.max(p.ledD, Math.hypot(p.slotW, p.slotT)) + 2 * POLE_WALL + POLE_FIT;
+
+/** Leg holes as modelled need a wall between them, and must stay within the LED hole and the slot. */
+export const legsFit = (p: Pick<PoleSpec, 'ledD' | 'legD' | 'legPitch' | 'slotW'>) =>
+  p.legPitch >= p.legD + LEG_EXTRA + 0.6 && p.legPitch + p.legD + LEG_EXTRA <= Math.min(p.ledD, p.slotW);
 
 /** Heights from the print bed. Short poles get a thicker flange, so the connectors stay inside. */
 export function poleLevels(p: PoleSpec) {
@@ -33,7 +38,7 @@ export function poleMesh(p: PoleSpec): Mesh {
   const o = { x: 0, y: 0 }, r = (p.holeD - POLE_FIT) / 2, z = poleLevels(p);
   const shaft: Region = [circle(o, r, SIDES)];
   const slot: Ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ({ x: (x * p.slotW) / 2, y: (y * p.slotT) / 2 }));
-  const legs: Region = [-1, 1].map((s) => circle({ x: (s * p.legPitch) / 2, y: 0 }, p.legD / 2, 24));
+  const legs: Region = [-1, 1].map((s) => circle({ x: (s * p.legPitch) / 2, y: 0 }, (p.legD + LEG_EXTRA) / 2, 24));
   return stack([
     { region: subtract([circle(o, r + FLANGE_LIP, SIDES)], [slot]), z: 0 },
     { region: subtract(shaft, [slot]), z: z.flange },

@@ -33,7 +33,7 @@ Someone with a (Bambu Lab) 3D printer and an SVG, who doesn't want to work out t
 | Size | One plate, any size the user chooses. Warn when it doesn't fit the selected printer bed; never split |
 | Light | LED tea candle first. E14 socket and bare LED are presets. Everything is adjustable |
 | Hole | A plain through hole. The light is standard hardware; only the LED pole is printed |
-| LED pole | A bare LED gets a printed pole as a separate download: LED hole on top (5.4 mm), two leg holes, Dupont connectors inside. Default glow is 19 mm above the plate; all measures adjustable |
+| LED pole | A bare LED gets a printed pole as a separate download: LED hole on top (5.4 mm), two leg holes (modelled 0.4 mm wider than set, because 1 mm holes printed too tight), Dupont connectors inside. Default glow is 19 mm above the plate; all measures adjustable |
 | Supports | Never needed: every block is a vertical, flat-topped prism standing on the plate |
 | Colours | One 3MF, two parts, two filaments. Without an AMS, one filament change at the top of the plate gives the same result, and the tool states the height |
 | Frame | None. The user frames the plate |
